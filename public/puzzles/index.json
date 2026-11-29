@@ -1,7 +1,24 @@
 {
-  "updatedAt": "2026-11-28T18:53:29.416Z",
+  "updatedAt": "2026-11-29T19:12:34.706Z",
   "puzzleType": "daily",
   "puzzles": [
+    {
+      "id": "2026-11-29",
+      "date": "2026-11-29",
+      "title": "THC Daily Crossword — 2026-11-29",
+      "status": "published",
+      "theme": {
+        "id": "plant-science",
+        "name": "Plant Science",
+        "description": "Terpenes, anatomy, physiology, and biology clues."
+      },
+      "stats": {
+        "submittedCount": 20,
+        "placedCount": 20,
+        "score": 19658
+      },
+      "file": "2026-11-29.json"
+    },
     {
       "id": "2026-11-28",
       "date": "2026-11-28",
