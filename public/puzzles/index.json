@@ -1,7 +1,24 @@
 {
-  "updatedAt": "2026-12-04T19:41:57.844Z",
+  "updatedAt": "2026-12-05T19:14:04.862Z",
   "puzzleType": "daily",
   "puzzles": [
+    {
+      "id": "2026-12-05",
+      "date": "2026-12-05",
+      "title": "THC Daily Crossword — 2026-12-05",
+      "status": "published",
+      "theme": {
+        "id": "grow-room-basics",
+        "name": "Grow Room Basics",
+        "description": "Beginner-friendly cultivation terms."
+      },
+      "stats": {
+        "submittedCount": 18,
+        "placedCount": 18,
+        "score": 17580
+      },
+      "file": "2026-12-05.json"
+    },
     {
       "id": "2026-12-04",
       "date": "2026-12-04",
