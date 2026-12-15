@@ -1,7 +1,24 @@
 {
-  "updatedAt": "2026-12-14T02:27:01.453Z",
+  "updatedAt": "2026-12-15T08:35:57.294Z",
   "puzzleType": "daily",
   "puzzles": [
+    {
+      "id": "2026-12-15",
+      "date": "2026-12-15",
+      "title": "THC Daily Crossword — 2026-12-15",
+      "status": "published",
+      "theme": {
+        "id": "dtf-genetics",
+        "name": "DTF Genetics",
+        "description": "Brand, breeding projects, and house cultivar language."
+      },
+      "stats": {
+        "submittedCount": 20,
+        "placedCount": 20,
+        "score": 19433
+      },
+      "file": "2026-12-15.json"
+    },
     {
       "id": "2026-12-13",
       "date": "2026-12-13",
