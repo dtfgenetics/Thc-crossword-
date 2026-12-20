@@ -1,4 +1,5 @@
 node_modules/
 dist/
+dist-scoped/
 coverage/
 .DS_Store

@@ -18,3 +18,12 @@ Do not copy paid/newspaper clues or copyrighted puzzle content. Only original ap
 ## Release
 
 Run the repository audit, tests, puzzle validation, IPUZ/Exolve validation, export checks, verification and build commands before a weekly release. Store final approved human-facing release evidence in Drive.
+
+### Isolated build rehearsal
+
+`npm run build:scoped` produces `dist-scoped/`, which can be staged entirely
+under `/games/crossword/`. The player, archive, and export links read the puzzle
+files bundled under that route. It does not require a separately updated site-root
+`/puzzles/`. The ordinary `npm run build` and its legacy root URLs are unchanged.
+Do not use the isolated artifact in production until the central integration
+releases it through the existing authorized owner and verifies the exact bytes.

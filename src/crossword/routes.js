@@ -12,16 +12,24 @@ export function safePuzzleId(value) {
   return classifyPuzzleId(value)?.id || null;
 }
 
+function puzzleRoot() {
+  return import.meta.env.MODE === 'scoped' ? `${import.meta.env.BASE_URL}puzzles` : '/puzzles';
+}
+
+export function puzzleArchivePath() {
+  return `${puzzleRoot()}/index.json`;
+}
+
 export function puzzleJsonPath(id) {
   const puzzle = classifyPuzzleId(id);
-  if (puzzle?.type === 'daily') return `/puzzles/daily/${encodeURIComponent(puzzle.id)}.json`;
-  if (puzzle?.type === 'weekly') return `/puzzles/${encodeURIComponent(puzzle.id)}.json`;
-  return '/puzzles/current.json';
+  if (puzzle?.type === 'daily') return `${puzzleRoot()}/daily/${encodeURIComponent(puzzle.id)}.json`;
+  if (puzzle?.type === 'weekly') return `${puzzleRoot()}/${encodeURIComponent(puzzle.id)}.json`;
+  return `${puzzleRoot()}/current.json`;
 }
 
 export function puzzleExportBase(id) {
   const puzzle = classifyPuzzleId(id);
-  if (puzzle?.type === 'daily') return `/puzzles/daily/${encodeURIComponent(puzzle.id)}`;
-  if (puzzle?.type === 'weekly') return `/puzzles/${encodeURIComponent(puzzle.id)}`;
+  if (puzzle?.type === 'daily') return `${puzzleRoot()}/daily/${encodeURIComponent(puzzle.id)}`;
+  if (puzzle?.type === 'weekly') return `${puzzleRoot()}/${encodeURIComponent(puzzle.id)}`;
   return null;
 }

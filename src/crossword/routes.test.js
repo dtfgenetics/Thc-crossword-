@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { classifyPuzzleId, puzzleExportBase, puzzleJsonPath, safePuzzleId } from './routes.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { classifyPuzzleId, puzzleArchivePath, puzzleExportBase, puzzleJsonPath, safePuzzleId } from './routes.js';
 
 describe('crossword route helpers', () => {
   it('classifies daily puzzle IDs', () => {
@@ -30,5 +30,26 @@ describe('crossword route helpers', () => {
   it('falls back to current puzzle when no safe ID is supplied', () => {
     expect(puzzleJsonPath(null)).toBe('/puzzles/current.json');
     expect(puzzleExportBase(null)).toBeNull();
+  });
+});
+
+describe('isolated route build', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('retains the existing shared puzzle URLs in ordinary releases', () => {
+    vi.stubEnv('MODE', 'production');
+    vi.stubEnv('BASE_URL', '/games/crossword/');
+    expect(puzzleArchivePath()).toBe('/puzzles/index.json');
+    expect(puzzleJsonPath(null)).toBe('/puzzles/current.json');
+  });
+
+  it('keeps all browser puzzle requests and exports inside the configured game route', () => {
+    vi.stubEnv('MODE', 'scoped');
+    vi.stubEnv('BASE_URL', '/games/crossword/');
+    expect(puzzleArchivePath()).toBe('/games/crossword/puzzles/index.json');
+    expect(puzzleJsonPath(null)).toBe('/games/crossword/puzzles/current.json');
+    expect(puzzleJsonPath('2026-12-20')).toBe('/games/crossword/puzzles/daily/2026-12-20.json');
+    expect(puzzleExportBase('2026-W26')).toBe('/games/crossword/puzzles/2026-W26');
+    expect(puzzleExportBase('../seeds')).toBeNull();
   });
 });
