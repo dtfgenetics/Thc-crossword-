@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
+    "build:scoped": "vite build --mode scoped --outDir dist-scoped",
     "preview": "vite preview --host 0.0.0.0",
     "crossword:generate": "node scripts/generate-weekly-crossword.mjs",
     "crossword:generate:weekly": "node scripts/generate-weekly-crossword.mjs",

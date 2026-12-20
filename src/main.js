@@ -1,6 +1,6 @@
 import './styles.css';
 import { progressStats } from './crossword/progress.js';
-import { puzzleExportBase, puzzleJsonPath } from './crossword/routes.js';
+import { puzzleArchivePath, puzzleExportBase, puzzleJsonPath } from './crossword/routes.js';
 import { loadStoredLetters, saveStoredLetters } from './crossword/storage.js';
 
 const BLACK = '.';
@@ -73,7 +73,7 @@ async function loadPuzzle() {
   return loadJson(puzzleJsonPath(params.get('puzzle')), fallbackPuzzle);
 }
 async function loadArchive() {
-  return loadJson('/puzzles/index.json', { puzzles: [] });
+  return loadJson(puzzleArchivePath(), { puzzles: [] });
 }
 async function renderExolvePreview(puzzle) {
   const base = exportBase(puzzle);
