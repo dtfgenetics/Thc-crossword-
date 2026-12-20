@@ -26,8 +26,17 @@ function safeJson(key, fallback) {
   catch { return fallback; }
 }
 
+function safeWriteJson(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function saveSession() {
-  if (session?.puzzleId) localStorage.setItem(`${SESSION_PREFIX}${session.puzzleId}`, JSON.stringify(session));
+  return Boolean(session?.puzzleId) && safeWriteJson(`${SESSION_PREFIX}${session.puzzleId}`, session);
 }
 
 function currentPuzzlePath() {
@@ -102,7 +111,7 @@ function careerStats() {
 function completeGame() {
   if (!session || session.completedAt || !puzzle) return;
   session = finishGameSession(session);
-  saveSession();
+  const sessionSaved = saveSession();
   const seconds = elapsedSeconds(session);
   const score = scoreGameSession(session, seconds);
   const career = updateCareerStats(careerStats(), {
@@ -111,12 +120,12 @@ function completeGame() {
     seconds,
     completedAt: session.completedAt
   });
-  localStorage.setItem(CAREER_KEY, JSON.stringify(career));
-  renderCompletion(score, seconds, career);
+  const careerSaved = safeWriteJson(CAREER_KEY, career);
+  renderCompletion(score, seconds, career, sessionSaved && careerSaved);
   updateHud();
 }
 
-function renderCompletion(score, seconds, career) {
+function renderCompletion(score, seconds, career, recordsSaved) {
   document.querySelector('.completion-card')?.remove();
   const card = document.createElement('section');
   card.className = 'completion-card';
@@ -134,6 +143,7 @@ function renderCompletion(score, seconds, career) {
       <div><span>Mistakes</span><strong>${session.mistakeCells?.length || 0}</strong></div>
     </div>
     <p class="career-line">Career: ${career.gamesSolved} solved • Best ${career.bestScore} pts • Fastest ${formatElapsed(career.bestTimeSeconds)}</p>
+    ${recordsSaved ? '' : '<p class="completion-copy" role="status">Browser storage is unavailable. Some progress could not be saved, but you can still share this result.</p>'}
     <div class="completion-actions">
       <button type="button" data-completion-action="share">Share result</button>
       <button type="button" class="secondary" data-completion-action="close">Keep exploring</button>
@@ -141,6 +151,7 @@ function renderCompletion(score, seconds, career) {
   document.body.appendChild(card);
   card.querySelector('[data-completion-action="close"]').addEventListener('click', () => card.remove());
   card.querySelector('[data-completion-action="share"]').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
     const text = shareResultText({
       puzzleTitle: puzzle.title,
       puzzleId: puzzle.id,
@@ -151,9 +162,9 @@ function renderCompletion(score, seconds, career) {
     });
     try {
       await navigator.clipboard.writeText(text);
-      event.currentTarget.textContent = 'Copied';
+      button.textContent = 'Copied';
     } catch {
-      event.currentTarget.textContent = 'Copy unavailable';
+      button.textContent = 'Copy unavailable';
     }
   });
   card.querySelector('button')?.focus();
