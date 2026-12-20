@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 
@@ -39,4 +40,34 @@ describe('crossword production game layer', () => {
     expect(css).toContain('@media (max-width: 600px)');
     expect(css).toContain('position: sticky');
   });
+});
+
+it('does not let storage rejection interrupt the clue or completion flow', () => {
+  const save = game.match(/function saveSession\(\)[\s\S]*?(?=\nfunction currentPuzzlePath)/)[0];
+  const complete = game.match(/function completeGame\(\)[\s\S]*?(?=\nfunction renderCompletion)/)[0];
+  const safeWrite = game.match(/function safeWriteJson\([\s\S]*?(?=\nfunction saveSession)/)?.[0] || '';
+  const finished = { puzzleId: 'fixture', completedAt: 123 };
+  const cards = [];
+  const ctx = {
+    session: { puzzleId: 'fixture' }, puzzle: { id: 'fixture' }, SESSION_PREFIX:'session:', CAREER_KEY:'career',
+    localStorage: { setItem() { throw new Error('Storage denied'); } },
+    finishGameSession: () => finished, elapsedSeconds: () => 2, scoreGameSession: () => 900,
+    careerStats: () => ({}), updateCareerStats: () => ({ gamesSolved: 1 }),
+    renderCompletion: (...args) => cards.push(args), updateHud: () => {}
+  };
+  runInNewContext(safeWrite+'\n'+save+'\n'+complete,ctx);
+  expect(() => ctx.saveSession()).not.toThrow();
+  expect(() => ctx.completeGame()).not.toThrow();
+  expect(ctx.session).toBe(finished);
+  expect(cards).toEqual([[900,2,{gamesSolved:1},false]]);
+});
+
+it('updates the share button even after the browser clears event.currentTarget', async () => {
+  const handler=game.match(/card\.querySelector\('\[data-completion-action="share"\]'\)\.addEventListener\('click', (async \(event\) => \{[\s\S]*?\n  \})\);/)[1];
+  const button={textContent:'Share result'};
+  const event={currentTarget:button};
+  const ctx={score:0,seconds:0,session:{},puzzle:{title:'Test',id:'fixture'},shareResultText:()=>'Fixture result',
+    navigator:{clipboard:{writeText:()=>{event.currentTarget=null;return Promise.resolve()}}}};
+  await runInNewContext('('+handler+')',ctx)(event);
+  expect(button.textContent).toBe('Copied');
 });
