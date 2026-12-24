@@ -1,7 +1,24 @@
 {
-  "updatedAt": "2026-12-23T17:52:43.338Z",
+  "updatedAt": "2026-12-24T17:41:37.995Z",
   "puzzleType": "daily",
   "puzzles": [
+    {
+      "id": "2026-12-24",
+      "date": "2026-12-24",
+      "title": "THC Daily Crossword — 2026-12-24",
+      "status": "published",
+      "theme": {
+        "id": "harvest-and-extracts",
+        "name": "Harvest and Extracts",
+        "description": "Post-harvest terms and solventless culture."
+      },
+      "stats": {
+        "submittedCount": 18,
+        "placedCount": 18,
+        "score": 17736
+      },
+      "file": "2026-12-24.json"
+    },
     {
       "id": "2026-12-23",
       "date": "2026-12-23",
