@@ -1,19 +1,19 @@
 .solver-current-clue {
   display: none;
   margin: 10px 0 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--game-line, #294431);
-  border-radius: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--game-line, rgba(182, 224, 188, .14));
+  border-radius: 10px;
   background: #0b1b11;
-  color: var(--game-paper, #f7f5e8);
+  color: var(--game-paper, #f6f3e8);
 }
 
 .solver-current-clue-label {
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: 3px;
   color: var(--game-gold, #ffd166);
-  font-size: .68rem;
-  font-weight: 900;
+  font-size: .66rem;
+  font-weight: 800;
   letter-spacing: .1em;
   text-transform: uppercase;
 }
@@ -27,29 +27,66 @@
   display: none;
 }
 
+/* Inline Settings chip aligned inside .toolbar-row */
 .solver-settings {
-  margin: 10px 0 14px;
-  border: 1px solid var(--game-line, #294431);
-  border-radius: 14px;
-  background: #0b1b11;
-  overflow: clip;
+  position: relative;
+  flex: 0 0 auto;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
 }
 
 .solver-settings > summary {
-  min-height: 44px;
-  display: flex;
+  list-style: none;
+  min-height: 38px;
+  display: inline-flex;
   align-items: center;
-  padding: 0 14px;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 11px;
+  border: 1px solid rgba(182, 224, 188, .18);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .045);
   cursor: pointer;
-  color: var(--game-paper, #f7f5e8);
-  font-weight: 900;
+  color: #cddbd0;
+  font-size: .8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background .12s ease, border-color .12s ease, color .12s ease;
+}
+
+.solver-settings > summary::-webkit-details-marker { display: none; }
+.solver-settings > summary::before {
+  content: '⚙';
+  font-size: .84rem;
+  opacity: .8;
+}
+.solver-settings > summary:hover {
+  background: rgba(255, 255, 255, .09);
+  border-color: rgba(182, 224, 188, .32);
+  color: #f4f8f3;
+}
+.solver-settings[open] > summary {
+  border-color: rgba(166, 255, 77, .36);
+  background: rgba(166, 255, 77, .1);
+  color: #c2ff73;
 }
 
 .solver-settings-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 40;
+  min-width: 220px;
   display: grid;
-  gap: 10px;
-  padding: 12px 14px 14px;
-  border-top: 1px solid var(--game-line, #294431);
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid rgba(182, 224, 188, .22);
+  border-radius: 12px;
+  background: #0c1d13;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .52);
 }
 
 .solver-settings-panel label {
@@ -57,40 +94,54 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--game-muted, #b8c8b1);
-  font-weight: 700;
+  color: #d6e2d8;
+  font-size: .84rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .solver-settings-panel input {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   accent-color: var(--game-lime, #a6ff4d);
 }
 
 .solver-settings-panel button {
   min-height: 44px;
-  border: 1px solid var(--game-line, #294431);
-  border-radius: 999px;
-  background: #173522;
-  color: var(--game-paper, #f7f5e8);
-  font-weight: 900;
+  margin-top: 4px;
+  border: 1px solid rgba(182, 224, 188, .2);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .05);
+  color: var(--game-paper, #f6f3e8);
+  font-family: inherit;
+  font-size: .82rem;
+  font-weight: 700;
   cursor: pointer;
+}
+
+.solver-settings-panel button:hover {
+  background: rgba(255, 255, 255, .1);
 }
 
 html[data-crossword-timer="hidden"] [data-game-stat="timer"] {
   visibility: hidden;
+  position: relative;
 }
 
 html[data-crossword-timer="hidden"] [data-game-stat="timer"]::after {
   content: 'Hidden';
+  position: absolute;
+  left: 0;
   visibility: visible;
-  color: var(--game-muted, #b8c8b1);
+  color: var(--game-muted, #b0c2b4);
   font-size: .8rem;
 }
 
-html[data-crossword-clues="compact"] .clues li button {
-  padding-block: 7px;
-  line-height: 1.2;
+html[data-crossword-clues="compact"] .clues ol button {
+  min-height: 36px;
+  padding-block: 5px;
+  line-height: 1.24;
+  font-size: .81rem;
 }
 
 .cell:focus-visible,
@@ -106,7 +157,7 @@ html[data-crossword-clues="compact"] .clues li button {
 
 @media (max-width: 880px) {
   .solver-current-clue {
-    display: block;
+    display: none;
     position: sticky;
     top: 72px;
     z-index: 5;
@@ -123,29 +174,30 @@ html[data-crossword-clues="compact"] .clues li button {
     grid-template-columns: 52px minmax(0, 1fr) 52px;
     align-items: stretch;
     gap: 8px;
-    padding: 8px;
-    border: 1px solid color-mix(in srgb, var(--game-lime, #a6ff4d) 24%, var(--game-line, #294431));
-    border-radius: 18px;
-    background: rgba(7, 20, 12, .94);
-    box-shadow: 0 18px 46px rgba(0, 0, 0, .42), 0 0 30px rgba(166, 255, 77, .06);
+    padding: 6px;
+    border: 1px solid rgba(182, 224, 188, .22);
+    border-radius: 14px;
+    background: rgba(8, 21, 13, .96);
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, .38), 0 10px 28px rgba(0, 0, 0, .44);
     backdrop-filter: blur(14px);
   }
 
   .solver-dock-button {
     min-width: 48px;
-    min-height: 52px;
-    border: 1px solid var(--game-line, #294431);
-    border-radius: 13px;
-    background: linear-gradient(180deg, #1b442b, #102a1c);
-    color: var(--game-paper, #f7f5e8);
-    font-size: 1.8rem;
-    font-weight: 900;
+    min-height: 44px;
+    border: 1px solid rgba(182, 224, 188, .18);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .055);
+    color: var(--game-paper, #f6f3e8);
+    font-size: 1.45rem;
+    font-weight: 700;
     line-height: 1;
     cursor: pointer;
     touch-action: manipulation;
   }
 
   .solver-dock-button:active {
+    background: rgba(166, 255, 77, .14);
     transform: translateY(1px);
   }
 
@@ -154,14 +206,14 @@ html[data-crossword-clues="compact"] .clues li button {
     display: grid;
     align-content: center;
     gap: 2px;
-    padding: 2px 4px;
+    padding: 2px 2px;
   }
 
   .solver-dock-copy span {
     color: var(--game-gold, #ffd166);
     font-size: .62rem;
-    font-weight: 950;
-    letter-spacing: .12em;
+    font-weight: 800;
+    letter-spacing: .1em;
     text-transform: uppercase;
   }
 
@@ -169,8 +221,9 @@ html[data-crossword-clues="compact"] .clues li button {
     display: -webkit-box;
     min-width: 0;
     overflow: hidden;
-    color: var(--game-paper, #f7f5e8);
-    font-size: .82rem;
+    color: var(--game-paper, #f6f3e8);
+    font-size: .79rem;
+    font-weight: 600;
     line-height: 1.25;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -183,26 +236,44 @@ html[data-crossword-clues="compact"] .clues li button {
 
 @media (max-width: 600px) {
   .solver-current-clue {
+    display: none;
     top: 68px;
     margin-inline: -2px;
   }
 
+  .solver-settings {
+    width: 100%;
+  }
+
+  .solver-settings > summary {
+    min-height: 44px;
+    width: 100%;
+    border-style: solid;
+    border-color: rgba(182, 224, 188, .16);
+    background: rgba(255, 255, 255, .04);
+    font-size: .78rem;
+  }
+
   .solver-settings-panel {
+    position: static;
+    min-width: 0;
+    margin-top: 6px;
     grid-template-columns: 1fr;
+    box-shadow: none;
   }
 
   .solver-mobile-dock {
     grid-template-columns: 50px minmax(0, 1fr) 50px;
-    padding: 7px;
-    border-radius: 16px;
+    padding: 6px;
+    border-radius: 14px;
   }
 
   .solver-dock-button {
-    min-height: 54px;
+    min-height: 44px;
   }
 
   .solver-dock-copy strong {
-    font-size: .78rem;
+    font-size: .76rem;
   }
 }
 

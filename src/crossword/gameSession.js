@@ -1,9 +1,28 @@
 export function createGameSession(puzzleId) {
-  return { puzzleId, startedAt: null, completedAt: null, hints: 0, checks: 0, mistakeCells: [], forfeited: false };
+  return { puzzleId, startedAt: null, completedAt: null, pausedAt: null, pausedMs: 0, hints: 0, checks: 0, mistakeCells: [], forfeited: false };
 }
 
 export function startGameSession(session, now = Date.now()) {
   return session.startedAt ? session : { ...session, startedAt: now };
+}
+
+export function isSessionPaused(session) {
+  return Boolean(session?.pausedAt && !session?.completedAt);
+}
+
+export function pauseGameSession(session, now = Date.now()) {
+  if (!session || !session.startedAt || session.completedAt || session.pausedAt) return session;
+  return { ...session, pausedAt: now };
+}
+
+export function resumeGameSession(session, now = Date.now()) {
+  if (!session || !session.pausedAt || session.completedAt) return session;
+  const delta = Math.max(0, now - session.pausedAt);
+  return {
+    ...session,
+    pausedAt: null,
+    pausedMs: Math.max(0, Number(session.pausedMs) || 0) + delta
+  };
 }
 
 export function addHint(session) {
@@ -22,12 +41,15 @@ export function forfeitGameSession(session) {
 
 export function finishGameSession(session, now = Date.now()) {
   if (session.completedAt) return session;
-  return { ...session, startedAt: session.startedAt || now, completedAt: now };
+  const active = session.pausedAt ? resumeGameSession(session, now) : session;
+  return { ...active, startedAt: active.startedAt || now, completedAt: now };
 }
 
 export function elapsedSeconds(session, now = Date.now()) {
   if (!session.startedAt) return 0;
-  return Math.max(0, Math.floor(((session.completedAt || now) - session.startedAt) / 1000));
+  const end = session.completedAt || session.pausedAt || now;
+  const pausedMs = Math.max(0, Number(session.pausedMs) || 0);
+  return Math.max(0, Math.floor((end - session.startedAt - pausedMs) / 1000));
 }
 
 export function formatElapsed(totalSeconds) {
