@@ -6,6 +6,7 @@ import { exportIpuz, exportExolve } from '../src/crossword/exporters.js';
 import { buildDailyPuzzle } from '../src/crossword/generatePuzzle.js';
 import { currentDailyDate } from '../src/crossword/date.js';
 import { writeDailyArchiveIndex } from './build-daily-index.mjs';
+import { loadClueBank } from './load-clue-bank.mjs';
 
 function arg(name, fallback) {
   const index = process.argv.indexOf(`--${name}`);
@@ -17,7 +18,7 @@ const runDate = arg('date', currentDailyDate(new Date(), zone));
 const limit = Number(arg('max', '18'));
 const tries = Number(arg('attempts', '200'));
 const theme = arg('theme', 'grow-room-basics');
-const bank = JSON.parse(await fs.readFile('content/clue-bank.json', 'utf8'));
+const bank = await loadClueBank();
 const themes = JSON.parse(await fs.readFile('content/themes.json', 'utf8').catch(() => '[]'));
 const bankErrors = validateClueBank(bank);
 

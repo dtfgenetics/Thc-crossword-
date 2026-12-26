@@ -1,7 +1,9 @@
 import './styles.css';
 import { progressStats } from './crossword/progress.js';
+import { sortWords } from './crossword/format.js';
 import { puzzleArchivePath, puzzleExportBase, puzzleJsonPath } from './crossword/routes.js';
 import { loadStoredLetters, saveStoredLetters } from './crossword/storage.js';
+import { SNAPSHOT_GLOBAL_KEY, SNAPSHOT_SCHEMA_VERSION, buildCrosswordSnapshot } from './crossword/stateSnapshot.js';
 
 const BLACK = '.';
 const app = document.querySelector('#app');
@@ -115,7 +117,7 @@ function loadLetters(puzzle) {
   return loadStoredLetters(browserStorage(), `thc-crossword:${puzzle.id}`);
 }
 function saveLetters(puzzle, letters) {
-  return saveStoredLetters(browserStorage(), `thc-crossword:${puzzle.id}`, letters);
+  return saveStoredLetters(browserStorage(), `thc-crossword:${puzzle.id}`, letters, { versioned: true });
 }
 function renderArchive(archive, puzzle) {
   const puzzles = archive.puzzles || [];
@@ -125,29 +127,84 @@ function renderArchive(archive, puzzle) {
     return `<a class="archive-link${active}" href="?puzzle=${encodeURIComponent(item.id)}">${escapeHtml(item.week || item.id)} <span>${item.stats?.placedCount || 0} words</span></a>`;
   }).join('')}</div>`;
 }
+function visibleGridBounds(puzzle) {
+  const rows = puzzle.rows || puzzle.grid.length;
+  const cols = puzzle.cols || (puzzle.grid[0]?.length || 0);
+  let minX = cols;
+  let maxX = -1;
+  let minY = rows;
+  let maxY = -1;
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      if (puzzle.grid[y][x] !== BLACK) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (maxX < minX || maxY < minY) return { minX: 1, maxX: cols, minY: 1, maxY: rows, rows, cols };
+  return {
+    minX: minX + 1,
+    maxX: maxX + 1,
+    minY: minY + 1,
+    maxY: maxY + 1,
+    rows: maxY - minY + 1,
+    cols: maxX - minX + 1
+  };
+}
 function render(puzzle, archive) {
   const meta = buildMeta(puzzle);
+  const bounds = visibleGridBounds(puzzle);
   let letters = loadLetters(puzzle);
   let active = puzzle.words[0] ? { x: puzzle.words[0].startx, y: puzzle.words[0].starty, orientation: puzzle.words[0].orientation } : { x: 1, y: 1, orientation: 'across' };
   let checking = false;
+  let sessionReader = null;
+
+  function getSnapshot() {
+    const session = typeof sessionReader === 'function' ? sessionReader() : null;
+    return buildCrosswordSnapshot({
+      puzzle,
+      letters,
+      active,
+      checking,
+      session,
+      archiveCount: archive?.puzzles?.length || 0
+    });
+  }
+
+  window[SNAPSHOT_GLOBAL_KEY] = Object.freeze({
+    schemaVersion: SNAPSHOT_SCHEMA_VERSION,
+    gameId: 'crossword',
+    readOnly: true,
+    getSnapshot
+  });
+  window.__THC_CROSSWORD_SET_SESSION_READER__ = (reader) => {
+    sessionReader = typeof reader === 'function' ? reader : null;
+  };
 
   app.innerHTML = `
     <header class="hero">
-      <p class="eyebrow">Adults 21+ • ${puzzle.date ? 'Daily Puzzle' : 'Crossword Puzzle'}</p>
-      <h1>${escapeHtml(puzzle.title)}</h1>
-      <p>${escapeHtml(puzzle.subtitle || '')}</p>
-      <p class="notice">${escapeHtml(puzzle.adultUseNotice || '')}</p>
-      <section class="archive-panel" aria-label="Puzzle archive">
-        <h2>Archive</h2>
-        ${renderArchive(archive, puzzle)}
-      </section>
-      <section class="archive-panel" aria-label="Puzzle exports">
-        <h2>Exports</h2>
-        ${renderExportLinks(puzzle)}
-      </section>
+      <div class="hero-main">
+        <p class="eyebrow">THC — Teaching Healthy Cultivation • Adults 21+ • ${puzzle.date ? 'Daily Puzzle' : 'Crossword Puzzle'}</p>
+        <h1>${escapeHtml(puzzle.title)}</h1>
+        <p class="hero-subtitle">${escapeHtml(puzzle.subtitle || '')}</p>
+        <p class="notice">${escapeHtml(puzzle.adultUseNotice || '')}</p>
+      </div>
+      <div class="hero-utilities">
+        <section class="archive-panel" aria-label="Puzzle archive">
+          <h2>Archive</h2>
+          ${renderArchive(archive, puzzle)}
+        </section>
+        <section class="archive-panel" aria-label="Puzzle exports">
+          <h2>Exports</h2>
+          ${renderExportLinks(puzzle)}
+        </section>
+      </div>
     </header>
     <main class="shell">
-      <section class="panel">
+      <section class="panel board-panel">
         <div class="toolbar" aria-label="Puzzle actions">
           <button data-action="check">Check</button>
           <button data-action="reveal">Reveal</button>
@@ -155,21 +212,48 @@ function render(puzzle, archive) {
           <button data-action="print">Print</button>
         </div>
         <p class="status" id="status" aria-live="polite">Choose a square or clue.</p>
-        <p class="progress" id="progress" aria-live="polite">Progress: 0%</p>
+        <div class="progress-row">
+          <p class="progress" id="progress" aria-live="polite">Progress: 0%</p>
+          <button type="button" class="zoom-toggle" id="grid-zoom-toggle" aria-pressed="false" title="Toggle grid fit or larger scrolling squares">Fit board</button>
+        </div>
         <input id="mobile-input" class="mobile-input" autocomplete="off" autocapitalize="characters" inputmode="text" maxlength="1" aria-label="Crossword letter input" />
-        <div class="grid" id="grid" role="grid" aria-label="Crossword grid"></div>
+        <div class="grid-viewport" id="grid-viewport">
+          <div class="grid" id="grid" role="grid" aria-label="Crossword grid"></div>
+        </div>
+        <div class="tile-legend" aria-label="Square state key">
+          <span><i class="swatch active"></i>Selected</span>
+          <span><i class="swatch word"></i>Active word</span>
+          <span><i class="swatch right"></i>Correct</span>
+          <span><i class="swatch wrong"></i>Check needed</span>
+          <span><i class="swatch black"></i>Blocked</span>
+        </div>
       </section>
       <aside class="panel clues" aria-label="Crossword clues">
+        <div class="clue-tabs" role="tablist" aria-label="Filter clues by direction">
+          <button type="button" role="tab" aria-selected="true" class="active-tab" data-clue-tab="all">All (${puzzle.clues.across.length + puzzle.clues.down.length})</button>
+          <button type="button" role="tab" aria-selected="false" data-clue-tab="across">Across (${puzzle.clues.across.length})</button>
+          <button type="button" role="tab" aria-selected="false" data-clue-tab="down">Down (${puzzle.clues.down.length})</button>
+        </div>
         <h2>Across</h2><ol id="across"></ol>
         <h2>Down</h2><ol id="down"></ol>
       </aside>
     </main>`;
 
   const grid = document.querySelector('#grid');
+  const gridViewport = document.querySelector('#grid-viewport');
+  const zoomToggle = document.querySelector('#grid-zoom-toggle');
   const status = document.querySelector('#status');
   const progress = document.querySelector('#progress');
   const mobileInput = document.querySelector('#mobile-input');
-  grid.style.setProperty('--cols', puzzle.cols);
+  const cluesAside = document.querySelector('.clues');
+  if (app && !app.dataset.gameLifecycle) app.dataset.gameLifecycle = 'ready';
+  grid.style.setProperty('--cols', bounds.cols);
+  grid.style.setProperty('--rows', bounds.rows);
+  if (window.matchMedia?.('(max-width: 700px)').matches) {
+    gridViewport.classList.add('is-fit');
+    zoomToggle.setAttribute('aria-pressed', 'true');
+    zoomToggle.textContent = 'Zoom in';
+  }
 
   function updateProgress() {
     const stats = progressStats(puzzle, letters);
@@ -249,7 +333,7 @@ function render(puzzle, archive) {
   }
   function drawGrid() {
     grid.innerHTML = '';
-    for (let y = 1; y <= puzzle.rows; y++) for (let x = 1; x <= puzzle.cols; x++) {
+    for (let y = bounds.minY; y <= bounds.maxY; y++) for (let x = bounds.minX; x <= bounds.maxX; x++) {
       const solution = puzzle.grid[y - 1][x - 1];
       const button = document.createElement('button');
       button.className = solution === BLACK ? 'cell black' : 'cell';
@@ -283,7 +367,8 @@ function render(puzzle, archive) {
   }
   function drawClues() {
     for (const direction of ['across', 'down']) {
-      document.querySelector(`#${direction}`).innerHTML = puzzle.clues[direction].map((word) => `<li><button data-x="${word.startx}" data-y="${word.starty}" data-o="${direction}"><strong>${word.position}.</strong> ${escapeHtml(word.clue)} <em>${word.answer.length}</em></button></li>`).join('');
+      const ordered = sortWords(puzzle.clues[direction] || []);
+      document.querySelector(`#${direction}`).innerHTML = ordered.map((word) => `<li><button data-x="${word.startx}" data-y="${word.starty}" data-o="${direction}"><span class="clue-copy"><strong>${word.position}.</strong> ${escapeHtml(word.clue)}</span><em>${word.answer.length}</em></button></li>`).join('');
     }
   }
   function setActive(x, y, orientation = active.orientation, shouldFocus = false) {
@@ -294,6 +379,22 @@ function render(puzzle, archive) {
     drawGrid();
     if (shouldFocus) focusEntrySurface();
   }
+  zoomToggle.addEventListener('click', () => {
+    const isFit = gridViewport.classList.toggle('is-fit');
+    zoomToggle.setAttribute('aria-pressed', String(isFit));
+    zoomToggle.textContent = isFit ? 'Zoom in' : 'Fit board';
+  });
+  cluesAside.querySelector('.clue-tabs').addEventListener('click', (event) => {
+    const tab = event.target.closest('[data-clue-tab]');
+    if (!tab) return;
+    const filter = tab.dataset.clueTab;
+    cluesAside.dataset.clueFilter = filter;
+    cluesAside.querySelectorAll('[data-clue-tab]').forEach((btn) => {
+      const activeTab = btn === tab;
+      btn.classList.toggle('active-tab', activeTab);
+      btn.setAttribute('aria-selected', String(activeTab));
+    });
+  });
   function advance(delta) {
     const word = wordFor(active.x, active.y);
     if (!word) return;
@@ -338,6 +439,8 @@ function render(puzzle, archive) {
   });
   window.addEventListener('keydown', (event) => {
     if (event.target === mobileInput) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target?.closest?.('input, textarea, select, [role="dialog"]')) return;
     const fromGridCell = event.target?.classList?.contains('cell');
     if (/^[a-zA-Z]$/.test(event.key)) {
       enterLetter(event.key);
