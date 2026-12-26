@@ -27,6 +27,9 @@ function activeClueButton() {
 function activeClueText() {
   const active = activeClueButton();
   if (!active) return 'Choose a square or clue to begin.';
+  const copy = active.querySelector('.clue-copy')?.textContent.replace(/\s+/g, ' ').trim();
+  const len = active.querySelector('em')?.textContent.trim();
+  if (copy) return len ? `${copy} (${len})` : copy;
   return active.textContent.replace(/\s+/g, ' ').trim();
 }
 
@@ -73,6 +76,7 @@ function buildCurrentClueBar() {
   if (document.querySelector('.solver-current-clue')) return;
   const grid = document.querySelector('.grid');
   if (!grid) return;
+  const target = document.querySelector('#grid-viewport') || grid;
 
   const bar = document.createElement('section');
   bar.className = 'solver-current-clue';
@@ -80,7 +84,7 @@ function buildCurrentClueBar() {
   bar.innerHTML = `
     <span class="solver-current-clue-label">Current clue</span>
     <strong data-solver-current-clue>${activeClueText()}</strong>`;
-  grid.before(bar);
+  target.before(bar);
 
   const clues = document.querySelector('.clues');
   if (clues) {
@@ -98,6 +102,7 @@ function buildMobileClueDock() {
   if (document.querySelector('.solver-mobile-dock')) return;
   const grid = document.querySelector('.grid');
   if (!grid) return;
+  const target = document.querySelector('#grid-viewport') || grid;
 
   const dock = document.createElement('nav');
   dock.className = 'solver-mobile-dock';
@@ -109,7 +114,7 @@ function buildMobileClueDock() {
       <strong data-solver-dock-clue>${activeClueText()}</strong>
     </div>
     <button type="button" class="solver-dock-button" data-solver-clue-nav="1" aria-label="Next clue">›</button>`;
-  grid.after(dock);
+  target.after(dock);
 
   dock.addEventListener('click', (event) => {
     const button = event.target.closest('[data-solver-clue-nav]');
@@ -133,7 +138,21 @@ function buildSettings() {
       <label><input type="checkbox" data-solver-pref="compact"> Compact clue list</label>
       <button type="button" data-solver-action="fullscreen">Fullscreen</button>
     </div>`;
-  toolbar.after(details);
+  let row = toolbar.closest('.toolbar-row');
+  if (!row) {
+    row = document.createElement('div');
+    row.className = 'toolbar-row';
+    toolbar.before(row);
+    row.append(toolbar);
+  }
+  row.append(details);
+
+  document.addEventListener('click', (event) => {
+    if (details.open && !details.contains(event.target)) details.open = false;
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && details.open) details.open = false;
+  });
 
   details.addEventListener('change', (event) => {
     const input = event.target.closest('[data-solver-pref]');

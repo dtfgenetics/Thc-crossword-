@@ -1,4 +1,4 @@
-import { BLACK } from './format.js';
+import { BLACK, renumberAndSortWords, trimGridBounds } from './format.js';
 import { shuffle } from './random.js';
 
 export function generateLocalLayout(words, random = Math.random) {
@@ -21,6 +21,7 @@ export function generateLocalLayout(words, random = Math.random) {
 
 export function bestPlacement(grid, placed, word) {
   let best = null;
+  const currentBounds = placedBounds(placed);
   for (const existing of placed) {
     for (let i = 0; i < word.answer.length; i++) {
       for (let j = 0; j < existing.answer.length; j++) {
@@ -29,11 +30,52 @@ export function bestPlacement(grid, placed, word) {
         const x = existing.startx - 1 + (existing.orientation === 'across' ? j : 0) - (direction === 'across' ? i : 0);
         const y = existing.starty - 1 + (existing.orientation === 'down' ? j : 0) - (direction === 'down' ? i : 0);
         const candidate = canPlace(grid, word.answer, x, y, direction);
-        if (candidate && (!best || candidate.crossings > best.crossings)) best = { x, y, direction, crossings: candidate.crossings };
+        if (!candidate) continue;
+        const compactness = placementCompactness(currentBounds, x, y, direction, word.answer.length);
+        if (
+          !best
+          || candidate.crossings > best.crossings
+          || (candidate.crossings === best.crossings && compactness < best.compactness)
+        ) {
+          best = { x, y, direction, crossings: candidate.crossings, compactness };
+        }
       }
     }
   }
   return best;
+}
+
+function placedBounds(placed) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const word of placed) {
+    const dx = word.orientation === 'across' ? 1 : 0;
+    const dy = word.orientation === 'down' ? 1 : 0;
+    const x0 = word.startx - 1;
+    const y0 = word.starty - 1;
+    const x1 = x0 + dx * (word.answer.length - 1);
+    const y1 = y0 + dy * (word.answer.length - 1);
+    if (x0 < minX) minX = x0;
+    if (y0 < minY) minY = y0;
+    if (x1 > maxX) maxX = x1;
+    if (y1 > maxY) maxY = y1;
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+function placementCompactness(bounds, x, y, direction, length) {
+  const dx = direction === 'across' ? 1 : 0;
+  const dy = direction === 'down' ? 1 : 0;
+  const minX = Math.min(bounds.minX, x);
+  const minY = Math.min(bounds.minY, y);
+  const maxX = Math.max(bounds.maxX, x + dx * (length - 1));
+  const maxY = Math.max(bounds.maxY, y + dy * (length - 1));
+  const width = maxX - minX + 1;
+  const height = maxY - minY + 1;
+  // Prefer compact area and slightly favor square/portrait shapes over wide banners.
+  return width * height + Math.max(0, width - height) * 4;
 }
 
 export function canPlace(grid, answer, x, y, direction) {
@@ -63,31 +105,21 @@ export function placeWord(grid, word, x, y, orientation, position) {
 
 export function cropGrid(grid, placed, submittedCount) {
   if (!placed.length) return null;
-  let minX = 99, minY = 99, maxX = 0, maxY = 0;
-  for (const word of placed) {
-    const dx = word.orientation === 'across' ? 1 : 0;
-    const dy = word.orientation === 'down' ? 1 : 0;
-    minX = Math.min(minX, word.startx - 1);
-    minY = Math.min(minY, word.starty - 1);
-    maxX = Math.max(maxX, word.startx - 1 + dx * (word.answer.length - 1));
-    maxY = Math.max(maxY, word.starty - 1 + dy * (word.answer.length - 1));
-  }
-  minX = Math.max(0, minX - 1); minY = Math.max(0, minY - 1);
-  maxX = Math.min(grid[0].length - 1, maxX + 1); maxY = Math.min(grid.length - 1, maxY + 1);
-  const table = [];
-  for (let y = minY; y <= maxY; y++) table.push(grid[y].slice(minX, maxX + 1).map((value) => value || BLACK));
-  const words = placed.map((word) => ({ ...word, startx: word.startx - minX, starty: word.starty - minY }));
-  renumberWords(words);
-  return { grid: table, rows: table.length, cols: table[0].length, words, submittedCount, placedCount: words.length, source: 'local-layout-engine' };
+  const trimmed = trimGridBounds(grid, placed, { pad: 0 });
+  if (!trimmed.rows || !trimmed.cols) return null;
+  return {
+    grid: trimmed.grid,
+    rows: trimmed.rows,
+    cols: trimmed.cols,
+    words: trimmed.words,
+    submittedCount,
+    placedCount: trimmed.words.length,
+    source: 'local-layout-engine'
+  };
 }
 
 export function renumberWords(words) {
-  const starts = [...new Set(words.map((word) => `${word.starty}:${word.startx}`))]
-    .map((key) => key.split(':').map(Number))
-    .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const numbers = new Map(starts.map(([y, x], index) => [`${y}:${x}`, index + 1]));
-  for (const word of words) word.position = numbers.get(`${word.starty}:${word.startx}`);
-  words.sort((a, b) => a.position - b.position || a.orientation.localeCompare(b.orientation));
+  return renumberAndSortWords(words);
 }
 
 function cell(grid, x, y) {

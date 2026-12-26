@@ -8,6 +8,9 @@ import {
   finishGameSession,
   forfeitGameSession,
   formatElapsed,
+  isSessionPaused,
+  pauseGameSession,
+  resumeGameSession,
   scoreGameSession,
   shareResultText,
   startGameSession,
@@ -60,6 +63,7 @@ function startSession() {
   if (next !== session) {
     session = next;
     saveSession();
+    updateLifecycleAttr();
   }
 }
 
@@ -74,6 +78,30 @@ function updateHud() {
   if (timer) timer.textContent = timerText();
   if (score) score.textContent = String(scoreGameSession(session || createGameSession('demo')));
   if (hints) hints.textContent = String(session?.hints || 0);
+  updateLifecycleAttr();
+}
+
+function currentLifecycle() {
+  if (!session) return 'ready';
+  if (session.completedAt) return 'complete';
+  if (isSessionPaused(session)) return 'paused';
+  if (session.startedAt) return 'playing';
+  return 'ready';
+}
+
+function updateLifecycleAttr() {
+  const root = document.querySelector('#app');
+  if (root) root.dataset.gameLifecycle = currentLifecycle();
+}
+
+function handleVisibilityChange() {
+  if (!session || session.completedAt) return;
+  const next = document.hidden ? pauseGameSession(session) : resumeGameSession(session);
+  if (next !== session) {
+    session = next;
+    saveSession();
+    updateHud();
+  }
 }
 
 function ensureTimer() {
@@ -150,6 +178,13 @@ function renderCompletion(score, seconds, career, recordsSaved) {
     </div>`;
   document.body.appendChild(card);
   card.querySelector('[data-completion-action="close"]').addEventListener('click', () => card.remove());
+  const onKeydown = (event) => {
+    if (event.key === 'Escape') {
+      card.remove();
+      window.removeEventListener('keydown', onKeydown);
+    }
+  };
+  window.addEventListener('keydown', onKeydown);
   card.querySelector('[data-completion-action="share"]').addEventListener('click', async (event) => {
     const button = event.currentTarget;
     const text = shareResultText({
@@ -192,7 +227,27 @@ function enhanceHeader() {
     summary.textContent = index === 0 ? 'Puzzle archive' : 'Puzzle exports';
     panel.replaceWith(details);
     details.append(summary, panel);
+    details.addEventListener('toggle', () => {
+      if (!details.open) return;
+      hero.querySelectorAll('.game-secondary').forEach((other) => {
+        if (other !== details) other.open = false;
+      });
+    });
   });
+  if (!hero.dataset.popoversBound) {
+    hero.dataset.popoversBound = 'true';
+    document.addEventListener('click', (event) => {
+      hero.querySelectorAll('.game-secondary[open]').forEach((openDetails) => {
+        if (!openDetails.contains(event.target)) openDetails.open = false;
+      });
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      hero.querySelectorAll('.game-secondary[open]').forEach((openDetails) => {
+        openDetails.open = false;
+      });
+    });
+  }
 }
 
 function enhancePlayPanel() {
@@ -304,10 +359,30 @@ async function mount() {
   }
   session = safeJson(`${SESSION_PREFIX}${puzzle.id}`, createGameSession(puzzle.id));
   if (session.puzzleId !== puzzle.id) session = createGameSession(puzzle.id);
+  window.__THC_CROSSWORD_SET_SESSION_READER__?.(() => {
+    if (!session) return null;
+    const seconds = elapsedSeconds(session);
+    return {
+      started: Boolean(session.startedAt),
+      paused: isSessionPaused(session),
+      lifecycle: currentLifecycle(),
+      completed: Boolean(session.completedAt),
+      forfeited: Boolean(session.forfeited),
+      elapsedSeconds: seconds,
+      score: scoreGameSession(session, seconds),
+      hints: session.hints || 0,
+      checks: session.checks || 0,
+      mistakeCount: session.mistakeCells?.length || 0
+    };
+  });
   enhanceHeader();
   enhancePlayPanel();
   addHowToPlay();
   bindSessionEvents();
+  if (!document.documentElement.dataset.cwVisibilityBound) {
+    document.documentElement.dataset.cwVisibilityBound = 'true';
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+  }
   watchSolvedState();
   ensureTimer();
 }

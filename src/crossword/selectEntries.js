@@ -1,6 +1,7 @@
 import { normalizeAnswer } from './format.js';
+import { entriesHaveClueConflict } from './clueQuality.js';
 
-export function selectEntries({ bank, theme, max = 28, random = Math.random }) {
+export function selectEntries({ bank, theme, max = 28, random = Math.random, preventLeaks = true }) {
   const seen = new Set();
   const approved = [];
 
@@ -17,10 +18,21 @@ export function selectEntries({ bank, theme, max = 28, random = Math.random }) {
     score: (preferred.has(entry.category) ? 100 : 0) + difficultyWeight(entry.difficulty) + random()
   }));
 
-  return scored
-    .sort((a, b) => b.score - a.score || a.entry.normalizedAnswer.localeCompare(b.entry.normalizedAnswer))
-    .slice(0, max)
-    .map((item) => item.entry);
+  const ordered = scored
+    .sort((a, b) => b.score - a.score || a.entry.normalizedAnswer.localeCompare(b.entry.normalizedAnswer));
+
+  if (!preventLeaks) {
+    return ordered.slice(0, max).map((item) => item.entry);
+  }
+
+  const selected = [];
+  for (const item of ordered) {
+    if (selected.length >= max) break;
+    const conflicts = selected.some((existing) => entriesHaveClueConflict(existing, item.entry));
+    if (conflicts) continue;
+    selected.push(item.entry);
+  }
+  return selected;
 }
 
 export function difficultyWeight(difficulty) {
