@@ -40,6 +40,28 @@ describe('crossword production game layer', () => {
     expect(css).toContain('@media (max-width: 600px)');
     expect(css).toContain('position: sticky');
   });
+
+  it('keeps keyboard focus inside the completion dialog and restores it on close', () => {
+    expect(game).toContain('let completionReturnFocus = null;');
+    expect(game).toContain('closeCompletionCard(card)');
+    expect(game).toContain("event.key !== 'Tab'");
+    expect(game).toContain('event.shiftKey && document.activeElement === first');
+    expect(game).toContain('returnTarget.focus({ preventScroll: true });');
+  });
+
+  it('removes the completion keydown listener whenever the card closes or is replaced', () => {
+    const lifecycle = game.match(/let completionReturnFocus = null;[\s\S]*?(?=\nfunction renderCompletion)/)[0];
+    const removed = [];
+    const card = { remove: () => removed.push('card'), };
+    const ctx = { document: { contains: () => false }, window: {} };
+    runInNewContext(`${lifecycle}
+      completionKeydownCleanup = () => removed.push('listener');
+      closeCompletionCard(card);
+      completionKeydownCleanup = () => removed.push('listener');
+      closeCompletionCard(card);
+    `, { ...ctx, removed, card });
+    expect(removed).toEqual(['listener', 'card', 'listener', 'card']);
+  });
 });
 
 it('does not let storage rejection interrupt the clue or completion flow', () => {

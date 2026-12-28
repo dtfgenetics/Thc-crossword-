@@ -153,8 +153,26 @@ function completeGame() {
   updateHud();
 }
 
+let completionReturnFocus = null;
+let completionKeydownCleanup = null;
+function closeCompletionCard(card) {
+  if (!card) return;
+  completionKeydownCleanup?.();
+  completionKeydownCleanup = null;
+  card.remove();
+  const returnTarget = completionReturnFocus;
+  completionReturnFocus = null;
+  if (returnTarget && typeof returnTarget.focus === 'function' && document.contains(returnTarget)) {
+    returnTarget.focus({ preventScroll: true });
+  }
+}
+
 function renderCompletion(score, seconds, career, recordsSaved) {
-  document.querySelector('.completion-card')?.remove();
+  closeCompletionCard(document.querySelector('.completion-card'));
+  const activeElement = document.activeElement;
+  completionReturnFocus = activeElement && activeElement !== document.body
+    ? activeElement
+    : document.querySelector('.cell.active') || activeElement;
   const card = document.createElement('section');
   card.className = 'completion-card';
   card.setAttribute('role', 'dialog');
@@ -177,14 +195,27 @@ function renderCompletion(score, seconds, career, recordsSaved) {
       <button type="button" class="secondary" data-completion-action="close">Keep exploring</button>
     </div>`;
   document.body.appendChild(card);
-  card.querySelector('[data-completion-action="close"]').addEventListener('click', () => card.remove());
+  card.querySelector('[data-completion-action="close"]').addEventListener('click', () => closeCompletionCard(card));
   const onKeydown = (event) => {
     if (event.key === 'Escape') {
-      card.remove();
-      window.removeEventListener('keydown', onKeydown);
+      closeCompletionCard(card);
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = [...card.querySelectorAll('button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')];
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
     }
   };
   window.addEventListener('keydown', onKeydown);
+  completionKeydownCleanup = () => window.removeEventListener('keydown', onKeydown);
   card.querySelector('[data-completion-action="share"]').addEventListener('click', async (event) => {
     const button = event.currentTarget;
     const text = shareResultText({

@@ -444,12 +444,16 @@ function render(puzzle, archive) {
     const fromGridCell = event.target?.classList?.contains('cell');
     if (/^[a-zA-Z]$/.test(event.key)) {
       enterLetter(event.key);
-      if (fromGridCell) window.requestAnimationFrame(focusActiveCell);
+      if (fromGridCell) window.requestAnimationFrame(() => {
+        if (!document.querySelector('[role="dialog"]')) focusActiveCell();
+      });
     }
     if (event.key === 'Backspace') {
       event.preventDefault();
       deleteLetter();
-      if (fromGridCell) window.requestAnimationFrame(focusActiveCell);
+      if (fromGridCell) window.requestAnimationFrame(() => {
+        if (!document.querySelector('[role="dialog"]')) focusActiveCell();
+      });
     }
   });
   drawClues();
