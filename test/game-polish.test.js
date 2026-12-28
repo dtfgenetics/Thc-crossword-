@@ -40,6 +40,14 @@ describe('crossword production game layer', () => {
     expect(css).toContain('@media (max-width: 600px)');
     expect(css).toContain('position: sticky');
   });
+
+  it('keeps keyboard focus inside the completion dialog and restores it on close', () => {
+    expect(game).toContain('let completionReturnFocus = null;');
+    expect(game).toContain('closeCompletionCard(card)');
+    expect(game).toContain("event.key !== 'Tab'");
+    expect(game).toContain('event.shiftKey && document.activeElement === first');
+    expect(game).toContain('returnTarget.focus({ preventScroll: true });');
+  });
 });
 
 it('does not let storage rejection interrupt the clue or completion flow', () => {
