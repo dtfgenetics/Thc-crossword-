@@ -154,8 +154,11 @@ function completeGame() {
 }
 
 let completionReturnFocus = null;
+let completionKeydownCleanup = null;
 function closeCompletionCard(card) {
   if (!card) return;
+  completionKeydownCleanup?.();
+  completionKeydownCleanup = null;
   card.remove();
   const returnTarget = completionReturnFocus;
   completionReturnFocus = null;
@@ -166,7 +169,10 @@ function closeCompletionCard(card) {
 
 function renderCompletion(score, seconds, career, recordsSaved) {
   closeCompletionCard(document.querySelector('.completion-card'));
-  completionReturnFocus = document.activeElement;
+  const activeElement = document.activeElement;
+  completionReturnFocus = activeElement && activeElement !== document.body
+    ? activeElement
+    : document.querySelector('.cell.active') || activeElement;
   const card = document.createElement('section');
   card.className = 'completion-card';
   card.setAttribute('role', 'dialog');
@@ -193,7 +199,6 @@ function renderCompletion(score, seconds, career, recordsSaved) {
   const onKeydown = (event) => {
     if (event.key === 'Escape') {
       closeCompletionCard(card);
-      window.removeEventListener('keydown', onKeydown);
       return;
     }
     if (event.key !== 'Tab') return;
@@ -210,6 +215,7 @@ function renderCompletion(score, seconds, career, recordsSaved) {
     }
   };
   window.addEventListener('keydown', onKeydown);
+  completionKeydownCleanup = () => window.removeEventListener('keydown', onKeydown);
   card.querySelector('[data-completion-action="share"]').addEventListener('click', async (event) => {
     const button = event.currentTarget;
     const text = shareResultText({
