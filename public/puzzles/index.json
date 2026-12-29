@@ -1,7 +1,29 @@
 {
-  "updatedAt": "2026-12-28T21:28:17.834Z",
+  "updatedAt": "2026-12-29T18:46:37.324Z",
   "puzzleType": "daily",
   "puzzles": [
+    {
+      "id": "2026-12-29",
+      "date": "2026-12-29",
+      "title": "THC Daily Crossword — 2026-12-29",
+      "status": "published",
+      "theme": {
+        "id": "dtf-genetics",
+        "name": "DTF Genetics",
+        "description": "Brand, breeding projects, and house cultivar language."
+      },
+      "stats": {
+        "submittedCount": 20,
+        "placedCount": 20,
+        "score": 20211,
+        "crossings": 23,
+        "openCells": 148,
+        "fillRatio": 0.389,
+        "aspectRatio": 0.95,
+        "leakCount": 0
+      },
+      "file": "2026-12-29.json"
+    },
     {
       "id": "2026-12-28",
       "date": "2026-12-28",
