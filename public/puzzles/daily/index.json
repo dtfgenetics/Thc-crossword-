@@ -1,7 +1,29 @@
 {
-  "updatedAt": "2026-12-30T18:24:51.631Z",
+  "updatedAt": "2026-12-31T18:39:43.468Z",
   "puzzleType": "daily",
   "puzzles": [
+    {
+      "id": "2026-12-31",
+      "date": "2026-12-31",
+      "title": "THC Daily Crossword — 2026-12-31",
+      "status": "published",
+      "theme": {
+        "id": "harvest-and-extracts",
+        "name": "Harvest and Extracts",
+        "description": "Post-harvest terms and solventless culture."
+      },
+      "stats": {
+        "submittedCount": 18,
+        "placedCount": 18,
+        "score": 18256,
+        "crossings": 19,
+        "openCells": 109,
+        "fillRatio": 0.454,
+        "aspectRatio": 0.42,
+        "leakCount": 0
+      },
+      "file": "2026-12-31.json"
+    },
     {
       "id": "2026-12-30",
       "date": "2026-12-30",
