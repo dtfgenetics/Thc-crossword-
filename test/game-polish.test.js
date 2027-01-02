@@ -14,6 +14,12 @@ describe('crossword production game layer', () => {
     expect(polish).toBeGreaterThan(main);
   });
 
+  it('ships a route-local favicon so production pages do not 404 /favicon.ico', () => {
+    expect(html).toContain('rel="icon"');
+    expect(html).toContain('href="./favicon.svg"');
+    expect(fs.existsSync('public/favicon.svg')).toBe(true);
+  });
+
   it('adds timer score hints completion and sharing', () => {
     expect(game).toContain('data-game-stat="timer"');
     expect(game).toContain('data-game-stat="score"');
