@@ -33,6 +33,11 @@ describe('crossword player interaction contract', () => {
     expect(styles).toContain('.clues button.active-clue');
   });
 
+  it('keeps the puzzle title readable on the dark production shell', () => {
+    expect(styles).toContain('color: #f7f9f5 !important');
+    expect(styles).toContain('min-height: 44px');
+  });
+
   it('uses conventional backspace behavior when the current square is empty', () => {
     const deleteStart = player.indexOf('function deleteLetter()');
     const advanceBack = player.indexOf('advance(-1);', deleteStart);

@@ -49,7 +49,7 @@ h1 {
   line-height: 1.08;
   letter-spacing: -.03em;
   margin: 0 0 6px;
-  color: #f7f9f5;
+  color: #f7f9f5 !important;
   text-wrap: balance;
 }
 
@@ -180,7 +180,7 @@ h1 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 14px;
   border: 1px solid rgba(182, 224, 188, .18);
   border-radius: 9px;
@@ -252,8 +252,8 @@ h1 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 30px;
-  padding: 0 10px;
+  min-height: 44px;
+  padding: 0 12px;
   border: 1px solid rgba(182, 224, 188, .18);
   border-radius: 7px;
   background: transparent;
@@ -446,7 +446,7 @@ h1 {
   justify-content: center;
   text-align: center;
   width: 100%;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 6px;
   border: 1px solid transparent;
   border-radius: 7px;
@@ -589,7 +589,7 @@ h1 {
   .cell b { font-size: clamp(.58rem, 2.75vw, .95rem); }
   .grid-viewport:not(.is-fit) .cell b { font-size: .9rem; }
   .grid-viewport:not(.is-fit) .cell span { font-size: .5rem; }
-  .clues .clue-tabs button { min-height: 40px; }
+  .clues .clue-tabs button { min-height: 44px; }
 }
 
 @media (max-width: 600px) {
@@ -609,7 +609,7 @@ h1 {
     font-size: .8rem;
   }
   .zoom-toggle {
-    min-height: 36px;
+    min-height: 44px;
   }
 }
 
